@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Commodity Search</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand-mark">SC</div>
+    <div>
+        <h1>Smart Commodity Search</h1>
+        <p>Real product data · Search · Compare · Discover</p>
+    </div>
+</header>
+
+<main class="container">
+    <section class="hero">
+        <span class="eyebrow">ONLINE SHOPPING INTELLIGENCE</span>
+        <h2>Find products. Compare prices. Make smarter choices.</h2>
+        <p>Search the manually collected product listings in your dataset.</p>
+        <form class="search-form" method="GET" action="/">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search laptops, phones, brands...">
+            <button type="submit">Search products</button>
+        </form>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="notice {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="stats">
+        <div class="stat-card">
+            <span>Total records</span>
+            <strong>{{ total }}</strong>
+        </div>
+        <div class="stat-card">
+            <span>Matching results</span>
+            <strong>{{ products|length }}</strong>
+        </div>
+        <div class="stat-card">
+    <span>Lowest recorded price</span>
+    <strong>
+        {% if cheapest and cheapest["product_price"] is not none %}
+            ₹{{ "%.2f"|format(cheapest["product_price"]) }}
+        {% else %}
+            Price not available
+        {% endif %}
+    </strong>
+</div>
+    </section>
+
+    <section class="panel upload-panel">
+        <div>
+            <h3>Import your manually collected data</h3>
+            <p>Export the <b>Product Data</b> sheet in your Excel template as a CSV file, then upload it here.</p>
+        </div>
+        <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+            <input type="file" name="file" accept=".csv" required>
+            <button type="submit" class="secondary-button">Upload CSV</button>
+        </form>
+    </section>
+
+    <section class="results-heading">
+        <div>
+            <h3>Product listings</h3>
+            <p>Each row represents one product listing on one shopping website.</p>
+        </div>
+        <form method="GET" action="/" class="filters">
+            <input type="hidden" name="search" value="{{ search }}">
+            <select name="category" onchange="this.form.submit()">
+                <option value="">All categories</option>
+                {% for item in categories %}
+                <option value="{{ item['category'] }}" {% if selected_category == item['category'] %}selected{% endif %}>{{ item['category'] }}</option>
+                {% endfor %}
+            </select>
+            <select name="brand" onchange="this.form.submit()">
+                <option value="">All brands</option>
+                {% for item in brands %}
+                <option value="{{ item['brand'] }}" {% if selected_brand == item['brand'] %}selected{% endif %}>{{ item['brand'] }}</option>
+                {% endfor %}
+            </select>
+            <select name="sort" onchange="this.form.submit()">
+                <option value="price_low" {% if selected_sort == 'price_low' %}selected{% endif %}>Price: low to high</option>
+                <option value="price_high" {% if selected_sort == 'price_high' %}selected{% endif %}>Price: high to low</option>
+                <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Highest rating</option>
+                <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Latest collection date</option>
+            </select>
+        </form>
+    </section>
+
+    {% if products %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Brand / Category</th>
+                    <th>Shopping website</th>
+                    <th>Price</th>
+                    <th>Rating</th>
+                    <th>Availability</th>
+                    <th>Collected on</th>
+                    <th>Link</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in products %}
+                <tr>
+                    <td class="product-name">{{ p["product_name"] }}</td>
+                    <td>{{ p["brand"] or "—" }}<small>{{ p["category"] or "" }}</small></td>
+                    <td>{{ p["website_name"] or "—" }}</td>
+                   <td class="price">
+    {% if p["product_price"] is not none %}
+        ₹{{ "%.2f"|format(p["product_price"]) }}
+    {% else %}
+        Price not available
+    {% endif %}
+</td>
+                    <td>{% if p["customer_rating"] is not none %}⭐ {{ p["customer_rating"] }}/5{% else %}—{% endif %}</td>
+                    <td><span class="availability">{{ p["availability"] or "Not stated" }}</span></td>
+                    <td>{{ p["collection_date"] or "—" }}</td>
+                    <td>{% if p["product_url"] %}<a href="{{ p['product_url'] }}" target="_blank" rel="noopener">View listing ↗</a>{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">⌕</div>
+        <h3>No product records found</h3>
+        <p>Upload your completed CSV template to see your real product listings here.</p>
+    </div>
+    {% endif %}
+
+    <section class="bottom-note">
+        <b>Data integrity:</b> This application does not create sample products or scrape shopping websites.
+        It displays the records that you manually collect and upload.
+    </section>
+
+    <form method="POST" action="{{ url_for('clear_data') }}" onsubmit="return confirm('Delete all imported product records?');" class="clear-form">
+        <button type="submit" class="text-button">Clear all imported records</button>
+    </form>
+</main>
+<footer>Smart Commodity Search System · Academic Project</footer>
+</body>
+</html>
